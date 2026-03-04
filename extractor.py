@@ -68,10 +68,10 @@ def process_directory(input_dir, output_file):
         # We concatenate, ignoring index to create a uniform block of data
         master_df = pd.concat(all_dataframes, ignore_index=True)
         
-        # Clean numeric data (removing stray currency symbols and commas for clean Excel formulas)
+        # Clean extracted text data
         for col in master_df.columns:
             if master_df[col].dtype == object:
-                # Basic cleanup string operation (strip whitespace)
+                # Strip whitespace and normalize empty strings
                 master_df[col] = master_df[col].apply(lambda x: str(x).strip() if pd.notnull(x) else x)
 
         # Export
