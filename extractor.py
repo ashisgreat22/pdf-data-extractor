@@ -3,6 +3,9 @@ import argparse
 import pandas as pd
 import pdfplumber
 import glob
+from openpyxl import load_workbook
+from openpyxl.styles import Font, PatternFill, Alignment, Protection
+from openpyxl.utils import get_column_letter
 
 def extract_tables_from_pdf(pdf_path):
     """
@@ -74,6 +77,62 @@ def make_unique_columns(df):
     df.columns = new_cols
     return df
 
+def format_excel_workbook(output_file):
+    """
+    Apply professional formatting to the Excel file:
+    - Freeze top row (headers stay visible when scrolling)
+    - Bold headers
+    - Auto-adjust column widths based on content
+    """
+    print("[*] Applying Excel formatting...")
+
+    wb = load_workbook(output_file)
+
+    for sheet_name in wb.sheetnames:
+        ws = wb[sheet_name]
+
+        # Freeze top row
+        ws.freeze_panes = 'A2'
+
+        # Bold headers (row 1)
+        header_font = Font(bold=True, size=12, color="FFFFFF")
+        header_fill = PatternFill(start_color="4A90E2", end_color="4A90E2", fill_type="solid")
+        header_alignment = Alignment(horizontal="center", vertical="center")
+
+        for cell in ws[1]:
+            cell.font = header_font
+            cell.fill = header_fill
+            cell.alignment = header_alignment
+
+        # Auto-adjust column widths
+        for column in ws.columns:
+            max_length = 0
+            column_letter = column[0].column_letter
+
+            for cell in column:
+                try:
+                    if cell.value:
+                        cell_length = len(str(cell.value))
+                        if cell_length > max_length:
+                            max_length = cell_length
+                except:
+                    pass
+
+            # Set width with some padding (max 50 to prevent overly wide columns)
+            adjusted_width = min(max_length + 2, 50)
+            ws.column_dimensions[column_letter].width = adjusted_width
+
+        # Add alternating row colors for better readability (optional)
+        for row_idx, row in enumerate(ws.iter_rows(min_row=2, max_row=ws.max_row)):
+            fill = PatternFill(start_color="FFFFFF" if row_idx % 2 == 0 else "F8F9FA",
+                            end_color="FFFFFF" if row_idx % 2 == 0 else "F8F9FA",
+                            fill_type="solid")
+            for cell in row:
+                cell.fill = fill
+
+    wb.save(output_file)
+    print("[*] Excel formatting applied: frozen headers, bold headers, auto-widths")
+
 def process_directory(input_dir, output_file):
     """
     Scan directory for PDFs, extract tables, and write to separate Excel sheets.
@@ -125,6 +184,9 @@ def process_directory(input_dir, output_file):
                     if df[col].dtype == object:
                         df[col] = df[col].apply(lambda x: str(x).strip() if pd.notnull(x) else x)
                 df.to_excel(writer, sheet_name=sheet_name, index=False)
+
+        # Apply professional formatting after pandas writes the file
+        format_excel_workbook(output_file)
 
         print(f"[SUCCESS] Pipeline complete. Data exported to {output_file}")
         print(f"          Total rows extracted: {total_rows}")
