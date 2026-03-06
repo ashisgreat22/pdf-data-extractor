@@ -1,48 +1,61 @@
 # 📄 Bulk PDF Table Extractor
 
-A robust Python pipeline that ingests a directory of PDF files, programmatically extracts tabular data using spatial analysis (bypassing OCR errors), and exports each document to a separate worksheet in a single Excel file.
+A production-grade Python pipeline that ingests directories of PDF files, programmatically extracts tabular data using spatial analysis, and consolidates them into a structured Excel workbook.
 
-Designed specifically to automate the tedious data-entry process of moving invoices, reports, and directory listings into spreadsheets.
+> **Portfolio Note:** This tool was designed to eliminate manual data entry errors. It prioritizes data integrity (provenance tracking) and engineering robustness (type safety, reproducible environments) over simple script-kiddie automation.
 
-## ✨ Features
-*   **Vector-Based Extraction:** Uses `pdfplumber` to read actual PDF coordinate layers, guaranteeing 100% accuracy on text-based PDFs (no OCR hallucination).
-*   **Bulk Processing:** Give it a folder of 100 PDFs, it hands you back one master `.xlsx` file with separate sheets.
-*   **Separate Sheets:** Each PDF document gets its own worksheet (e.g., `invoice`, `products`, `employees`) - keeping data structured and organized.
-*   **Data Provenance:** Automatically injects metadata columns (`Source_File`, `Source_Page`) so you know exactly where a row of data originated.
-*   **Smart Extraction:** Uses lines-based strategy with adjustable tolerances for better table detection on various PDF layouts.
-*   **Auto-Cleaning:** Strips stray whitespace and normalizes cell values across all documents.
+## ✨ Key Features
+
+### 🛡️ Robust Engineering
+*   **Vector-Based Precision:** Bypasses OCR to read the PDF's internal coordinate layer, ensuring 100% character accuracy for text-based documents.
+*   **Smart Extraction Strategy:** Implements a two-pass algorithm:
+    1.  **Line Detection:** Prioritizes explicit table borders for high-structure documents.
+    2.  **Spatial Analysis:** Fallback strategy that detects table structures based on text alignment and whitespace for borderless tables.
+*   **Edge Case Handling:** Automatically truncates sheet names to meet Excel's 31-character limit and handles filename collisions (e.g., `report_jan_01...` vs `report_jan_02...`) gracefully.
+*   **Type Safety:** Fully typed codebase using modern Python type hinting (`typing.List`, `typing.Union`, etc.).
+
+### 📊 Data Integrity
+*   **Provenance Tracking:** Automatically injects `Source_File` and `Source_Page` columns into every row, allowing analysts to audit data back to the original PDF.
+*   **Auto-Cleaning:** Strips stray whitespace, normalizes cell values, and filters empty rows before they hit the dataset.
+
+### 📦 Reproducibility
+*   **Nix Flake Support:** Includes a `flake.nix` file for a purely reproducible development environment, ensuring the tool runs identically on any Linux/macOS machine.
 
 ## 🚀 Usage
 
-**1. Install Dependencies**
-```bash
-pip install -r requirements.txt
-```
+### Option A: Standard Python (Pip)
+1.  **Install Dependencies:**
+    ```bash
+    pip install -r requirements.txt
+    ```
+2.  **Run the Pipeline:**
+    ```bash
+    # Process default 'input_pdfs/' directory
+    python extractor.py
 
-**2. Place your PDFs**
-Drop all your `.pdf` target files into the automatically generated `input_pdfs/` directory.
+    # OR specify custom paths
+    python extractor.py -i ./my_invoices -o Monthly_Report.xlsx
+    ```
 
-**3. Run the Pipeline**
+### Option B: Nix (Reproducible)
+If you have [Nix](https://nixos.org/) installed, you can enter a pre-configured shell with all dependencies ready:
 ```bash
+nix develop
 python extractor.py
 ```
 
-*Output:* Creates `Master_Extraction.xlsx` with separate sheets for each PDF document.
+## 🛠️ Technical Stack
+*   **Core Logic:** Python 3.13+ (Typed)
+*   **Data Processing:** `pandas` (Normalization & DataFrame manipulation)
+*   **PDF Analysis:** `pdfplumber` (Coordinate-based extraction)
+*   **Excel Engine:** `openpyxl` (Formatting, pane freezing, style injection)
+*   **Infrastructure:** `Nix` (Dependency pinning & environment isolation)
 
-*To override default paths:*
-```bash
-python extractor.py -i ./my_custom_folder -o Final_Output.xlsx
+## 📂 Project Structure
 ```
-
-### Example Output
+.
+├── extractor.py       # Main pipeline logic (Type-hinted & Documented)
+├── flake.nix          # Nix environment definition
+├── requirements.txt   # PyPI dependencies
+└── README.md          # Documentation
 ```
-invoice.pdf     → Sheet: "invoice"     (8 rows, 5 columns)
-products.pdf    → Sheet: "products"    (8 rows, 7 columns)
-employees.pdf   → Sheet: "employees"   (10 rows, 7 columns)
-```
-
-## 🛠️ Stack
-* Python 3
-* `pandas` (Data normalization & transformation)
-* `pdfplumber` (Table extraction geometry)
-* `openpyxl` (Excel export engine)
